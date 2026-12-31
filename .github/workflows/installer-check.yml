@@ -1,0 +1,41 @@
+# 부품이나 설치 파일 설정을 바꾼 PR에서 Windows 설치 파일이 끝까지 만들어지는지 확인한다. (공개하지 않음)
+name: Check installer
+
+on:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - electron-builder.config.js
+      - native/**
+      - .github/workflows/installer-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: 만들어진 파일 확인
+        shell: bash
+        run: |
+          for f in neis-input-helper-setup.exe neis-input-helper-setup.exe.blockmap latest.yml win-unpacked/neis-input-helper.exe win-unpacked/resources/app.asar win-unpacked/resources/keysender.exe; do
+            test -s "dist/$f" || { echo "빠진 파일: $f"; exit 1; }
+          done
+          ls -l dist

@@ -23,5 +23,11 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "pako": "^3.0.3"
+  },
+  "overrides": {
+    "tar": "^8.2.3",
+    "semver@~7.7.3": "^7.8.6",
+    "minimatch@^9.0.0": "^11.0.31",
+    "minimatch@^10.0.0": "^11.0.31"
   }
 }
