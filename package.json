@@ -1,7 +1,7 @@
 {
   "name": "neis-input-helper",
   "productName": "나이스 입력 도우미",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "나이스 자동입력 + 성적 일람표 마스킹",
   "main": "src/main.js",
   "private": true,
