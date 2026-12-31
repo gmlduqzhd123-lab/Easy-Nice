@@ -1,4 +1,4 @@
-# 부품이나 설치 파일 설정을 바꾼 PR에서 Windows 설치 파일이 끝까지 만들어지는지 확인한다. (공개하지 않음)
+# 부품이나 설치 파일 설정을 바꾼 PR에서 Windows 설치 파일이 끝까지 만들어지고 실행되는지 확인한다. (공개하지 않음)
 name: Check installer
 
 on:
@@ -39,3 +39,21 @@ jobs:
             test -s "dist/$f" || { echo "빠진 파일: $f"; exit 1; }
           done
           ls -l dist
+      - name: 설치하고 실행해 보기
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath dist\neis-input-helper-setup.exe -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter neis-input-helper.exe | Select-Object -First 1
+          if (-not $exe) { throw '설치된 프로그램을 찾지 못했어요.' }
+          $want = node -p "require('./package.json').version"
+          if (-not $exe.VersionInfo.ProductVersion.StartsWith($want)) { throw "설치된 버전이 달라요: $($exe.VersionInfo.ProductVersion)" }
+          Start-Process -FilePath $exe.FullName
+          $title = ''
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 1
+            $title = (Get-Process neis-input-helper -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle
+            if ($title) { break }
+          }
+          if (-not $title) { throw '프로그램 창이 열리지 않았어요.' }
+          Write-Output "열린 창: $title / 버전 $($exe.VersionInfo.ProductVersion)"
+          Get-Process neis-input-helper | Stop-Process -Force
